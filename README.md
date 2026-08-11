@@ -1,6 +1,6 @@
 # Distributed Data Processing Pipeline (DDP)
 
-C++20 telemetry ETL skeleton: fixed-width records, `mmap` zero-copy input, mutex-queue latency baseline, and (upcoming) lock-free ingest + AVX2 deserialization.
+C++20 telemetry ETL skeleton: fixed-width records, `mmap` zero-copy input, lock-free SPSC ring buffer, mutex-queue latency baseline, and (upcoming) AVX2 deserialization.
 
 ## Build
 
@@ -29,13 +29,16 @@ mkdir -p data
 
 `MmapReader` maps the file read-only and exposes a `std::span<const TelemetryRecord>` over the mapped bytes (no per-record copy).
 
-## Mutex queue latency baseline
+## Latency: mutex vs lock-free ring
 
 ```bash
-./build/latency_bench --ops 200000 --capacity 1024 --warmup 20000
+./build/ring_buffer_smoke
+./build/latency_bench --backend compare --ops 200000 --capacity 1024 --warmup 20000
 ```
 
-Reports enqueue→dequeue handoff latency (p50/p99/mean) for the mutex + condition_variable queue. This is the baseline later compared against the lock-free ring buffer.
+`latency_bench` measures enqueue→dequeue handoff latency for both backends and prints p50/p99 reduction of the lock-free path vs the mutex queue. Use `--backend mutex` or `--backend lockfree` to run one side alone.
+
+The SPSC ring uses power-of-two capacity with cache-line-padded indexes and acquire/release atomics.
 
 ## Layout
 
@@ -44,7 +47,9 @@ Reports enqueue→dequeue handoff latency (p50/p99/mean) for the mutex + conditi
 | `include/ddp/telemetry_record.hpp` | 64-byte record schema |
 | `include/ddp/mmap_reader.hpp` | mmap reader API |
 | `include/ddp/mutex_queue.hpp` | mutex-backed bounded queue |
+| `include/ddp/lockfree_ring_buffer.hpp` | SPSC lock-free ring buffer |
 | `src/mmap_reader.cpp` | POSIX mmap implementation |
 | `tools/generate_telemetry.cpp` | synthetic data writer |
 | `tools/verify_mmap.cpp` | smoke check for mapped records |
-| `bench/latency_bench.cpp` | mutex queue latency harness |
+| `tools/ring_buffer_smoke.cpp` | SPSC push/pop integrity check |
+| `bench/latency_bench.cpp` | mutex vs lock-free latency harness |

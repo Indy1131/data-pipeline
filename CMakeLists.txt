@@ -33,11 +33,15 @@ add_executable(verify_mmap tools/verify_mmap.cpp)
 target_link_libraries(verify_mmap PRIVATE ddp_core)
 target_compile_options(verify_mmap PRIVATE -Wall -Wextra -Wpedantic)
 
-add_executable(latency_bench bench/latency_bench.cpp)
-target_link_libraries(latency_bench PRIVATE ddp_core)
-target_compile_options(latency_bench PRIVATE -Wall -Wextra -Wpedantic)
 find_package(Threads REQUIRED)
-target_link_libraries(latency_bench PRIVATE Threads::Threads)
+
+add_executable(latency_bench bench/latency_bench.cpp)
+target_link_libraries(latency_bench PRIVATE ddp_core Threads::Threads)
+target_compile_options(latency_bench PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(ring_buffer_smoke tools/ring_buffer_smoke.cpp)
+target_link_libraries(ring_buffer_smoke PRIVATE ddp_core Threads::Threads)
+target_compile_options(ring_buffer_smoke PRIVATE -Wall -Wextra -Wpedantic)
 
 message(STATUS "DDP build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "DDP AVX2 enabled: ${DDP_ENABLE_AVX2}")
