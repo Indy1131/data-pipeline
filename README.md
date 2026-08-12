@@ -1,6 +1,6 @@
 # Distributed Data Processing Pipeline (DDP)
 
-C++20 telemetry ETL skeleton: fixed-width records, `mmap` zero-copy input, lock-free SPSC ring buffer, mutex-queue latency baseline, and (upcoming) AVX2 deserialization.
+C++20 telemetry ETL: fixed-width records, `mmap` zero-copy input, lock-free SPSC ring buffer, AVX2 deserialization, and latency/throughput benches.
 
 ## Build
 
@@ -40,6 +40,17 @@ mkdir -p data
 
 The SPSC ring uses power-of-two capacity with cache-line-padded indexes and acquire/release atomics.
 
+## Throughput: AVX2 zero-copy parse
+
+```bash
+mkdir -p data
+./build/generate_telemetry --output data/telemetry.bin --count 5000000
+./build/throughput_bench --input data/telemetry.bin --mode parse --repeats 4
+./build/throughput_bench --input data/telemetry.bin --mode pipeline --repeats 2
+```
+
+`parse` walks the mmap span with AVX2 loads (no per-record memcpy). `pipeline` pushes zero-copy record slices through the SPSC ring to a consumer that SIMD-parses them. Target: **≥10M records/sec** in Release with AVX2.
+
 ## Layout
 
 | Path | Role |
@@ -48,8 +59,11 @@ The SPSC ring uses power-of-two capacity with cache-line-padded indexes and acqu
 | `include/ddp/mmap_reader.hpp` | mmap reader API |
 | `include/ddp/mutex_queue.hpp` | mutex-backed bounded queue |
 | `include/ddp/lockfree_ring_buffer.hpp` | SPSC lock-free ring buffer |
+| `include/ddp/simd_parser.hpp` | AVX2/scalar parse API |
 | `src/mmap_reader.cpp` | POSIX mmap implementation |
+| `src/simd_parser.cpp` | AVX2 zero-copy deserializer |
 | `tools/generate_telemetry.cpp` | synthetic data writer |
 | `tools/verify_mmap.cpp` | smoke check for mapped records |
 | `tools/ring_buffer_smoke.cpp` | SPSC push/pop integrity check |
 | `bench/latency_bench.cpp` | mutex vs lock-free latency harness |
+| `bench/throughput_bench.cpp` | mmap → ring → SIMD throughput harness |

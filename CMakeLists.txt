@@ -13,6 +13,7 @@ option(DDP_ENABLE_AVX2 "Enable AVX2 codegen" ON)
 
 add_library(ddp_core
   src/mmap_reader.cpp
+  src/simd_parser.cpp
 )
 target_include_directories(ddp_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -42,6 +43,10 @@ target_compile_options(latency_bench PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(ring_buffer_smoke tools/ring_buffer_smoke.cpp)
 target_link_libraries(ring_buffer_smoke PRIVATE ddp_core Threads::Threads)
 target_compile_options(ring_buffer_smoke PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(throughput_bench bench/throughput_bench.cpp)
+target_link_libraries(throughput_bench PRIVATE ddp_core Threads::Threads)
+target_compile_options(throughput_bench PRIVATE -Wall -Wextra -Wpedantic)
 
 message(STATUS "DDP build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "DDP AVX2 enabled: ${DDP_ENABLE_AVX2}")
