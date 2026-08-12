@@ -48,5 +48,9 @@ add_executable(throughput_bench bench/throughput_bench.cpp)
 target_link_libraries(throughput_bench PRIVATE ddp_core Threads::Threads)
 target_compile_options(throughput_bench PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(pipeline apps/pipeline_main.cpp)
+target_link_libraries(pipeline PRIVATE ddp_core Threads::Threads)
+target_compile_options(pipeline PRIVATE -Wall -Wextra -Wpedantic)
+
 message(STATUS "DDP build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "DDP AVX2 enabled: ${DDP_ENABLE_AVX2}")
